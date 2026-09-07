@@ -1,0 +1,196 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deck template</title>
+<style>
+/* ============================================================
+   ONE SIZING SYSTEM.
+   The slide is a fixed 1280x720 px canvas. At 96dpi that is
+   exactly 13.333in x 7.5in — standard widescreen, and the
+   @page size below. Screen scales the whole canvas with a
+   transform; print renders it 1:1. Neither path restates a
+   single font size, so they cannot drift.
+   Every measurement in this file is px. Never vw, cqw, or pt.
+   ============================================================ */
+:root{
+  --W: 1280px;
+  --H: 720px;
+  --k: 1;          /* screen fit scale; JS updates this, print ignores it */
+
+  --ink:#1A2B2A;
+  --paper:#F4F5F0;
+  --bar:#E4EDE5;
+  --ledger:#1F6F5C;
+  --red:#A8402B;
+  --rule:#C4CCC5;
+  --muted:#5C6B66;
+
+  --display:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif;
+  --body:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--ink);font-family:var(--body);color:var(--ink)}
+
+/* ---------- screen shell ----------
+   JS sets only --k (the fit-to-viewport scale factor) on :root.
+   It never writes an inline style, so nothing survives into print
+   to override the print rules. This matters: inline styles beat
+   stylesheets, so a JS-applied transform would follow the deck
+   into the PDF and break the page geometry. */
+#fit{position:relative;margin:0 auto}
+#stage{width:var(--W);transform-origin:top left}
+.slide{
+  position:relative;width:var(--W);height:var(--H);
+  background:var(--paper);padding:60px 76px 56px 108px;
+  display:flex;flex-direction:column;justify-content:center;overflow:hidden;
+}
+@media screen{
+  #fit{width:calc(var(--W) * var(--k));height:calc(var(--H) * var(--k));margin-top:20px}
+  #stage{position:relative;height:var(--H);transform:scale(var(--k))}
+  .slide{position:absolute;inset:0;opacity:0;visibility:hidden;box-shadow:0 18px 60px rgba(0,0,0,.45)}
+  .slide.on{opacity:1;visibility:visible}
+}
+
+/* ledger margin rule */
+.slide::before{content:"";position:absolute;left:68px;top:0;bottom:0;width:1px;background:var(--rule)}
+.slide::after{
+  content:attr(data-entry);position:absolute;left:68px;bottom:30px;
+  font-family:var(--mono);font-size:12px;letter-spacing:1.7px;color:var(--muted);
+  white-space:nowrap;transform:translateX(-100%) rotate(180deg);writing-mode:vertical-rl;
+}
+
+/* ---------- type: declared once, used by both outputs ---------- */
+.eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:2.6px;text-transform:uppercase;color:var(--ledger);margin:0 0 20px}
+h1{font-family:var(--display);font-weight:600;font-size:69px;line-height:1.04;margin:0 0 20px;letter-spacing:-.7px}
+h2{font-family:var(--display);font-weight:600;font-size:45px;line-height:1.08;margin:0 0 30px}
+.lede{font-family:var(--display);font-size:32px;line-height:1.38;margin:0 0 20px;max-width:720px}
+p{font-size:20px;line-height:1.55;margin:0 0 15px;max-width:820px}
+.sub{color:var(--muted)}
+ul{list-style:none;margin:0;padding:0}
+li{position:relative;font-size:21px;line-height:1.5;padding-left:31px;margin-bottom:15px;max-width:900px}
+li::before{content:"";position:absolute;left:6px;top:8px;width:8px;height:8px;background:var(--ledger)}
+li.neg::before{background:var(--red)}
+table{border-collapse:collapse;width:100%;max-width:1050px;font-size:17px}
+th{text-align:left;font-family:var(--mono);font-size:12px;letter-spacing:1.7px;text-transform:uppercase;
+   color:var(--muted);font-weight:500;padding:12px 14px;border-bottom:1.5px solid var(--ink)}
+td{padding:13px 14px;vertical-align:top;line-height:1.42;border-bottom:1px solid var(--rule)}
+tbody tr:nth-child(odd){background:var(--bar)}
+td.k{font-weight:650;white-space:nowrap}
+.hi{color:var(--red);font-weight:650}
+blockquote{margin:0;border-left:3px solid var(--ledger);padding-left:33px;
+  font-family:var(--display);font-size:38px;line-height:1.3;max-width:850px}
+.note{font-family:var(--mono);font-size:13px;letter-spacing:.8px;color:var(--muted);
+  border-top:1px solid var(--rule);padding-top:15px;margin-top:23px;max-width:850px;line-height:1.6}
+.divider{background:var(--ink);color:var(--paper)}
+.divider::before{background:#3A5250}
+.divider::after{color:#7D948B}
+.divider h1{color:var(--paper)}
+.divider .eyebrow{color:#7FBFA8}
+.divider p{color:#B7CBC2;font-size:22px}
+
+/* ---------- chrome (screen only) ---------- */
+#chrome{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;
+  align-items:center;padding:10px 16px;font-family:var(--mono);font-size:11px;letter-spacing:1.2px;color:#8FA79C}
+#chrome button{font:inherit;text-transform:uppercase;background:transparent;border:1px solid #3A5250;
+  color:#B7CBC2;padding:6px 11px;cursor:pointer;border-radius:2px}
+#chrome button:hover{border-color:var(--ledger);color:#fff}
+
+/* ============================================================
+   PRINT / PDF — the ONLY print rules that exist.
+   No font sizes. No spacing. No colors. If you find yourself
+   adding a font-size here, the screen value is wrong instead.
+   ============================================================ */
+@page{ size:13.333in 7.5in; margin:0 }
+@media print{
+  html,body{background:#fff}
+  #chrome{display:none}
+  #fit{margin:0;width:auto;height:auto}
+  #stage{transform:none;height:auto}
+  .slide{position:relative;break-after:page}   /* relative, not static: the ledger marker anchors to it */
+  .slide:last-child{break-after:auto}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+
+<div id="fit"><div id="stage">
+
+  <section class="slide" data-entry="LEDGER · 01">
+    <p class="eyebrow">Portfolio Operations · Home Lending</p>
+    <h1>Deck title goes<br>right here.</h1>
+    <p class="lede sub">One line of subtitle, carrying the ask.</p>
+  </section>
+
+  <section class="slide" data-entry="ENTRY 02 · EXAMPLE">
+    <p class="eyebrow">Section label</p>
+    <h2>A claim, stated as a sentence.</h2>
+    <ul>
+      <li><strong>Supporting point</strong> — with the detail that makes it land.</li>
+      <li class="neg">A point framed as a problem uses the red marker.</li>
+      <li>Ordinary points use the ledger marker.</li>
+    </ul>
+    <p class="note">Notes sit under a rule, in mono, for asides and sourcing stamps.</p>
+  </section>
+
+  <section class="slide" data-entry="ENTRY 03 · TABLE">
+    <p class="eyebrow">Comparison</p>
+    <h2>Tables for anything comparative.</h2>
+    <table>
+      <thead><tr><th>Thing</th><th>What it is</th><th>Behavior</th></tr></thead>
+      <tbody>
+        <tr><td class="k">Rendering</td><td>Same content, formatted</td><td>Deterministic</td></tr>
+        <tr><td class="k">Shaping</td><td>What leads, what gets cut</td><td>Judgment</td></tr>
+        <tr><td class="k">Risk row</td><td>Uses the highlight class</td><td class="hi">Unresolved</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide divider" data-entry="PART TWO">
+    <p class="eyebrow">Part two</p>
+    <h1>Divider slide</h1>
+    <p>Inverted, for section breaks.</p>
+  </section>
+
+</div></div>
+
+<div id="chrome">
+  <span id="count">01 / 01</span>
+  <span>
+    <button id="prev">← Prev</button>
+    <button id="next">Next →</button>
+    <button id="pr">Print / PDF</button>
+  </span>
+</div>
+
+<script>
+(function(){
+  var W = 1280, H = 720;
+  var slides = [].slice.call(document.querySelectorAll('.slide'));
+  var stage = document.getElementById('stage');
+  var count = document.getElementById('count');
+  var i = 0, n = slides.length;
+  var pad = function(x){ return (x<10?'0':'')+x; };
+
+  // Scale the whole fixed canvas to the viewport. Nothing reflows,
+  // so what you see is exactly what the PDF contains.
+  function resize(){
+    var k = Math.min((innerWidth - 52) / W, (innerHeight - 110) / H);
+    document.documentElement.style.setProperty('--k', k);
+  }
+  function show(k){
+    i = Math.max(0, Math.min(n-1, k));
+    slides.forEach(function(s,x){ s.classList.toggle('on', x===i); });
+    count.textContent = pad(i+1) + ' / ' + pad(n);
+  }
+  addEventListener('resize', resize);
+  document.getElementById('next').onclick = function(){ show(i+1); };
+  document.getElementById('prev').onclick = function(){ show(i-1); };
+  document.getElementById('pr').onclick   = function(){ print(); };
+  addEventListener('keydown', function(e){
+    if (['ArrowRight','ArrowDown',' '].indexOf(e.key)>-1){ e.preventDefault(); show(i+1); }
+    if (['ArrowLeft','ArrowUp'].indexOf(e.key)>-1){ e.preventDefault(); show(i-1); }
+    if (e.key==='p'){ print(); }
+  });
+  resize(); show(0);
+})();
+</script>
